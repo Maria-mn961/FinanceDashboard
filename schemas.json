@@ -1,14 +1,6 @@
  {
  
  "schemas": {
-    "users": {
-      "id": "integer",
-      "username": "string",
-      "email": "string",
-      "password_hash": "string",
-      "created_at": "datetime"
-    },
-
     "user_settings": {
       "id": "integer",
       "user_id": "integer",
