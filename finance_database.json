@@ -1,17 +1,62 @@
 {
-    "users":[
-        {"id": 1,
-        "username": "Maria123",
-        "pass":123456,
-        "email": "mimininova311@gmail.com" 
-}
-],
+    "users": [
+        {
+            "id": 1,
+            "username": "Maria123",
+            "pass": 123456,
+            "email": "mimininova311@gmail.com"
+        }
+    ],
     "user_settings": {
         "id": 1,
         "currency": "EUR",
         "language": "English",
         "notifications_enabled": "True"
     },
+    "financial_summary": {
+        "income_cents": 12000000,
+        "expense_cents": 34100,
+        "savings_cents": 1010000,
+        "balance_cents": 10955900
+    },
+    "savings_history": [
+        {
+            "id": "31a7e565-f5e6-41c7-b0be-ad52649b4b81",
+            "type": "deposit",
+            "amount_cents": 12000,
+            "date": "2026-12-01T22:05:22.761390"
+        },
+        {
+            "id": "cfaec21c-cd18-4303-a2ab-ff4e6d3b600a",
+            "type": "deposit",
+            "amount_cents": 1000000,
+            "date": "2026-12-01T22:05:29.904581"
+        },
+        {
+            "id": "e89322d5-134b-4b55-beb5-08cc205a711c",
+            "type": "withdraw",
+            "amount_cents": 1200,
+            "date": "2026-12-01T22:27:15.926892"
+        },
+        {
+            "id": "bf131293-943c-4883-8dad-06febd864838",
+            "type": "deposit",
+            "amount_cents": 20,
+            "date": "2026-12-01T22:27:28.220943"
+        },
+        {
+            "id": "2979555f-b582-4ae3-991c-f06ed409950d",
+            "type": "withdraw",
+            "amount_cents": 20,
+            "date": "2026-12-01T22:27:34.824767"
+        },
+        {
+            "id": "ff72111c-f5bc-4180-9749-688d3255b107",
+            "type": "withdraw",
+            "amount_cents": 800,
+            "date": "2026-12-01T22:27:44.265306"
+        }
+    ],
     "categories": [
         {
             "id": 1,
@@ -162,81 +207,48 @@
             "transaction_date": "date"
         },
         {
-            "id": "54302a80-a1fd-4307-9620-64060885d4e2",
-            "merchant_name": "Lidl",
-            "type": "expense",
-            "amount_cents": 1256,
-            "category_id": 4,
-            "transaction_date": "2026-11-22",
-            "description": "",
-            "created_at": "2026-11-22T13:11:26.178696",
-            "merchant_id": 1
-        },
-        {
-            "id": "79132a9e-de23-42fa-a809-86337b3b517f",
-            "merchant_name": "Lidl",
-            "type": "income",
-            "amount_cents": 160,
-            "category_id": 2,
-            "transaction_date": "2026-11-22",
-            "description": "",
-            "created_at": "2026-11-22T13:12:35.287446",
-            "merchant_id": 3
-        },
-        {
-            "id": "4b7fb844-53fc-4a5a-8c4b-655cc6fbf09f",
+            "id": "72a3a34a-901c-438b-9fa4-1678b57034ab",
             "merchant_name": "Bila",
             "type": "expense",
-            "amount_cents": 5620,
+            "amount_cents": 12000,
             "category_id": 4,
-            "transaction_date": "2026-11-25",
-            "description": "Products for dinner and breakfast",
-            "created_at": "2026-11-25T14:13:36.220095",
+            "transaction_date": "2026-12-01",
+            "description": "",
+            "created_at": "2026-12-01T22:04:43.555767",
             "merchant_id": 4
         },
         {
-            "id": "cfca405c-6c05-461f-b191-68048c4a7768",
+            "id": "502e6b2c-ee2e-466d-9159-b0907d64f3b7",
             "merchant_name": "Job",
             "type": "income",
-            "amount_cents": 502456,
+            "amount_cents": 12000000,
             "category_id": 1,
-            "transaction_date": "2026-11-25",
-            "description": "Month October payment",
-            "created_at": "2026-11-25T14:14:52.724042",
+            "transaction_date": "2026-12-01",
+            "description": "",
+            "created_at": "2026-12-01T22:05:00.737696",
             "merchant_id": 5
         },
         {
-            "id": "db62dc6f-dbd7-455c-bd61-170f8574b447",
+            "id": "b7c22cb6-f8f4-4427-9e13-61c8cced4ab5",
             "merchant_name": "Shell",
             "type": "expense",
-            "amount_cents": 2500,
+            "amount_cents": 5600,
             "category_id": 5,
-            "transaction_date": "2026-11-25",
+            "transaction_date": "2026-12-01",
             "description": "",
-            "created_at": "2026-11-25T14:17:01.633950",
+            "created_at": "2026-12-01T22:06:37.531792",
             "merchant_id": 2
         },
         {
-            "id": "4d115997-2657-40b9-9a2b-345cb0f81023",
-            "merchant_name": "Starbucks",
+            "id": "0e02fe71-f218-4fee-a6a8-06defbf9327c",
+            "merchant_name": "Аптека",
             "type": "expense",
-            "amount_cents": 1236,
-            "category_id": 4,
-            "transaction_date": "2026-11-25",
+            "amount_cents": 16500,
+            "category_id": 10,
+            "transaction_date": "2026-12-01",
             "description": "",
-            "created_at": "2026-11-25T15:04:41.019203",
-            "merchant_id": 6
-        },
-        {
-            "id": "c7efb2da-c723-42f8-989c-95cab488a366",
-            "merchant_name": "Bila",
-            "type": "expense",
-            "amount_cents": 16023,
-            "category_id": 4,
-            "transaction_date": "2026-10-07",
-            "description": "",
-            "created_at": "2026-11-25T15:07:54.922682",
-            "merchant_id": 4
+            "created_at": "2026-12-01T22:25:48.697426",
+            "merchant_id": 7
         }
     ],
     "merchants": [
@@ -275,6 +287,12 @@
             "name": "Starbucks",
             "type": "expense",
             "default_category_id": 4
+        },
+        {
+            "id": 7,
+            "name": "Аптека",
+            "type": "expense",
+            "default_category_id": 10
         }
     ]
 }

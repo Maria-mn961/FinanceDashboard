@@ -6,7 +6,7 @@ from pathlib import Path
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from uuid import uuid4
-
+# from import_dashboard import render_import_dashboard
 import pandas as pd
 import plotly.express as px
 import streamlit as st
@@ -57,6 +57,150 @@ def save_database(db):
     finally:
         if temp_name and os.path.exists(temp_name):
             os.unlink(temp_name)
+
+
+# ---------- FINANCIAL SUMMARY AND SAVINGS ----------
+
+def initialize_finances(db):
+    """
+    Creates the summary only once.
+    Existing transactions are counted during migration.
+    """
+
+    if "financial_summary" in db:
+        return
+
+    income = 0
+    expenses = 0
+
+    for transaction in db.get("transactions", []):
+        if not isinstance(transaction, dict):
+            continue
+
+        amount = transaction.get("amount_cents")
+
+        if type(amount) is not int or amount <= 0:
+            continue
+
+        if transaction.get("type") == "income":
+            income += amount
+
+        elif transaction.get("type") == "expense":
+            expenses += amount
+
+    db["financial_summary"] = {
+        "income_cents": income,
+        "expense_cents": expenses,
+        "savings_cents": 0,
+        "balance_cents": income - expenses
+    }
+
+    db.setdefault("savings_history", [])
+    save_database(db)
+
+
+def update_summary(db, transaction, reverse=False):
+    """
+    Updates summary when a transaction
+    is added or deleted.
+    """
+
+    summary = db["financial_summary"]
+
+    amount = transaction["amount_cents"]
+
+    if type(amount) is not int or amount <= 0:
+        raise ValueError("Invalid transaction amount")
+
+    multiplier = -1 if reverse else 1
+
+    if transaction["type"] == "income":
+        summary["income_cents"] += amount * multiplier
+        summary["balance_cents"] += amount * multiplier
+
+    elif transaction["type"] == "expense":
+        summary["expense_cents"] += amount * multiplier
+        summary["balance_cents"] -= amount * multiplier
+
+    else:
+        raise ValueError("Invalid transaction type")
+
+
+
+def add_transaction_record(db, transaction):
+    """
+    Adds a transaction and updates
+    the financial summary.
+    """
+
+    if is_duplicate(transaction, db["transactions"]):
+        raise ValueError("Възможна дублирана транзакция")
+
+    update_summary(db, transaction)
+
+    db["transactions"].append(transaction)
+
+    save_database(db)
+
+
+
+def delete_transaction_record(db, transaction_id):
+    """
+    Deletes a transaction and reverses its
+    effect on the financial summary.
+    """
+
+    transaction = next(
+        (
+            t for t in db["transactions"]
+            if str(t.get("id")) == str(transaction_id)
+        ),
+        None
+    )
+
+    if transaction is None:
+        raise ValueError("Транзакцията не е намерена")
+
+    update_summary(db, transaction, reverse=True)
+
+    db["transactions"].remove(transaction)
+    save_database(db)
+
+
+def move_savings(db, amount, operation):
+    """
+    deposit: balance -> savings
+    withdraw: savings -> balance
+    """
+
+    amount_cents = clean_amount(amount)
+    summary = db["financial_summary"]
+
+    if operation == "deposit":
+        if amount_cents > summary["balance_cents"]:
+            raise ValueError("Недостатъчен наличен баланс")
+
+        summary["balance_cents"] -= amount_cents
+        summary["savings_cents"] += amount_cents
+
+    elif operation == "withdraw":
+        if amount_cents > summary["savings_cents"]:
+            raise ValueError("Недостатъчни спестявания")
+
+        summary["savings_cents"] -= amount_cents
+        summary["balance_cents"] += amount_cents
+
+    else:
+        raise ValueError("Невалидна операция")
+
+    db.setdefault("savings_history", []).append({
+        "id": str(uuid4()),
+        "type": operation,
+        "amount_cents": amount_cents,
+        "date": datetime.now().isoformat()
+    })
+
+    save_database(db)
 
 
 # ---------- INCOME AND EXPENSE ENTRIES ----------
@@ -382,6 +526,7 @@ st.caption("Управление на приходи, разходи и стат
 
 try:
     db = load_database()
+    initialize_finances(db)
 except (OSError, ValueError, json.JSONDecodeError) as error:
     st.error(str(error))
     st.stop()
@@ -448,7 +593,7 @@ transaction_type = st.radio(
 
 entries = get_entries(db, transaction_type)
 
-with st.expander("➕ Добави нов източник / получател"):
+with st.expander(" Добави нов източник / получател"):
     categories = [
         c for c in db["categories"]
         if c["type"] == transaction_type
@@ -534,8 +679,7 @@ if submit:
         if is_duplicate(transaction, db["transactions"]):
             st.warning("Възможна дублирана транзакция")
         else:
-            db["transactions"].append(transaction)
-            save_database(db)
+            add_transaction_record(db, transaction)
             st.rerun()
 
     except ValueError as error:
@@ -546,26 +690,166 @@ if submit:
 
 df = get_dataframe(db)
 
-st.divider()
-st.subheader("Финансов преглед")
+# ---------- SIDEBAR FILTERS ----------
+
+with st.sidebar:
+    st.header("Филтри")
+
+    if not df.empty:
+
+        # Date range filter
+        min_date = df["Дата"].min().date()
+        max_date = df["Дата"].max().date()
+
+        date_range = st.date_input(
+            "Избери период",
+            value=(min_date, max_date),
+            min_value=min_date,
+            max_value=max_date
+        )
+
+        # Category filter
+        categories = sorted(
+            df["Категория"].dropna().unique().tolist()
+        )
+
+        selected_categories = st.multiselect(
+            "Избери категории",
+            options=categories,
+            default=categories
+        )
+
+        # Apply category filter
+        df = df[
+            df["Категория"].isin(selected_categories)
+        ]
+
+        # Apply date filter
+        if len(date_range) == 2:
+            start_date, end_date = date_range
+
+            df = df[
+                df["Дата"].dt.date.between(
+                    start_date, end_date
+                )
+            ]
 
 if df.empty:
     st.info(
         "Все още няма транзакции. "
         "Добави първата си транзакция от формата."
     )
-    st.stop()
+    
+#-----------------------------------------
 
-income = df.loc[df["Тип"] == "income", "Сума"].sum()
-expenses = df.loc[df["Тип"] == "expense", "Сума"].sum()
-balance = income - expenses
+# ---------- FINANCIAL OVERVIEW ----------
 
-col1, col2, col3 = st.columns(3)
+st.divider()
+st.subheader("Финансов преглед")
 
-col1.metric("Приходи", f"{income:,.2f} €")
-col2.metric("Разходи", f"{expenses:,.2f} €")
-col3.metric("Баланс", f"{balance:,.2f} €")
+summary = db["financial_summary"]
 
+income = summary["income_cents"] / 100
+expenses = summary["expense_cents"] / 100
+balance = summary["balance_cents"] / 100
+savings = summary["savings_cents"] / 100
+
+col1, col2, col3, col4 = st.columns(4)
+
+col1.metric(
+    "Приходи",
+    f"{income:,.2f} €"
+)
+
+col2.metric(
+    "Разходи",
+    f"{expenses:,.2f} €"
+)
+
+col3.metric(
+    "Баланс",
+    f"{balance:,.2f} €"
+)
+
+col4.metric(
+    "Спестявания",
+    f"{savings:,.2f} €"
+)
+
+st.caption(
+    f"Общо средства: {balance + savings:,.2f} €"
+)
+
+
+# ---------- SAVINGS MANAGEMENT ----------
+
+st.subheader("Управление на спестявания")
+
+with st.form("savings_form", clear_on_submit=True):
+
+    operation = st.radio(
+        "Операция",
+        ["deposit", "withdraw"],
+        format_func=lambda x: (
+            "Добави към спестявания"
+            if x == "deposit"
+            else "Изтегли от спестявания"
+        ),
+        horizontal=True
+    )
+
+    amount = st.text_input(
+        "Сума (€)",
+        placeholder="Например 50.00"
+    )
+
+    submitted_savings = st.form_submit_button(
+        "Потвърди операцията",
+        type="primary"
+    )
+
+if submitted_savings:
+    try:
+        move_savings(db, amount, operation)
+
+        st.success("Операцията е успешна!")
+        st.rerun()
+
+    except ValueError as error:
+        st.error(str(error))
+
+
+# ---------- SAVINGS HISTORY ----------
+
+with st.expander("История на спестяванията"):
+
+    history = db.get("savings_history", [])
+
+    if history:
+        rows = []
+
+        for record in reversed(history):
+            rows.append({
+                "Дата": record["date"][:10],
+                "Операция": (
+                    "Добавяне"
+                    if record["type"] == "deposit"
+                    else "Теглене"
+                ),
+                "Сума (€)": record["amount_cents"] / 100
+            })
+
+        st.dataframe(
+            pd.DataFrame(rows),
+            hide_index=True,
+            width="stretch"
+        )
+
+    else:
+        st.info("Все още няма операции със спестявания.")
+
+# with st.expander("📂 Качване и анализ на JSON файл"):
+#     render_import_dashboard(db)
 
 # ---------- CHARTS ----------
 
@@ -691,13 +975,11 @@ if options:
         "🗑️ Изтрий",
         disabled=not confirm
     ):
-        db["transactions"] = [
-            t for t in db["transactions"]
-            if str(t.get("id")) != selected_id
-        ]
-
-        save_database(db)
-        st.rerun()
+        try:
+            delete_transaction_record(db, selected_id)
+            st.rerun()
+        except ValueError as error:
+            st.error(str(error))
 
 
 def get_entries(db, transaction_type):
