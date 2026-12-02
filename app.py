@@ -540,12 +540,12 @@ def add_merchant(db, name, category_id):
     if not name:
         raise ValueError("Въведи име на търговец")
 
-    # Check duplicate merchants
+    
     for merchant in db.get("merchants", []):
         if merchant.get("name", "").casefold() == name.casefold():
             raise ValueError("Този търговец вече съществува")
 
-    # Validate category
+    
     valid_category = any(
         str(c.get("id")) == str(category_id)
         and c.get("type") == "expense"
@@ -555,7 +555,7 @@ def add_merchant(db, name, category_id):
     if not valid_category:
         raise ValueError("Невалидна категория")
 
-    # Generate merchant ID
+    
     existing_ids = [
         m["id"]
         for m in db.get("merchants", [])
@@ -697,7 +697,7 @@ with st.sidebar:
 
     if not df.empty:
 
-        # Date range filter
+       
         min_date = df["Дата"].min().date()
         max_date = df["Дата"].max().date()
 
@@ -708,7 +708,7 @@ with st.sidebar:
             max_value=max_date
         )
 
-        # Category filter
+        
         categories = sorted(
             df["Категория"].dropna().unique().tolist()
         )
@@ -719,12 +719,12 @@ with st.sidebar:
             default=categories
         )
 
-        # Apply category filter
+        
         df = df[
             df["Категория"].isin(selected_categories)
         ]
 
-        # Apply date filter
+        
         if len(date_range) == 2:
             start_date, end_date = date_range
 
@@ -738,9 +738,8 @@ if df.empty:
     st.info(
         "Все още няма транзакции. "
         "Добави първата си транзакция от формата."
-    )
-    
-#-----------------------------------------
+    )    
+
 
 # ---------- FINANCIAL OVERVIEW ----------
 
